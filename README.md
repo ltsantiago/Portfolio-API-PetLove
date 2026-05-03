@@ -39,11 +39,13 @@ Por padrão o servidor sobe na porta **3000**. Para outra porta:
 PORT=4000 npm start
 ```
 
-## Autenticação (JWT)
+## Autenticação (JWT) — tutor (dono)
 
-1. **Registrar** (público): `POST /auth/register` com JSON `{ "email", "senha", "nome" }` (senha mínimo 6 caracteres).
+O cadastro em `/auth/register` representa o **tutor** (dono ou responsável legal pelos pets). O mesmo nome pode ser reutilizado no campo `nomeTutor` ao cadastrar cada animal, para manter consistência.
+
+1. **Registrar tutor** (público): `POST /auth/register` com JSON `{ "email", "senha", "nomeTutor" }` — nome completo do tutor (mínimo 2 caracteres). Senha com pelo menos 6 caracteres. O campo legado **`nome`** ainda é aceito no lugar de `nomeTutor`.
 2. **Login** (público): `POST /auth/login` com `{ "email", "senha" }`.
-3. Resposta do login inclui `accessToken`, `tipo` (`Bearer`), `expiresIn` e dados do `usuario`.
+3. Resposta do login inclui `accessToken`, `tipo` (`Bearer`), `expiresIn` e o objeto **`tutor`** (`id`, `email`, `nomeTutor`). O JWT também carrega `nomeTutor` para uso em integrações.
 4. Nas rotas **`/pets`**, envie o cabeçalho:
 
 ```http
@@ -73,8 +75,8 @@ No Swagger, use **Authorize** e informe `Bearer <seu_token>` (ou só o token, co
 
 | Método | Rota             | Autenticação | Descrição            |
 |--------|------------------|--------------|----------------------|
-| POST   | `/auth/register` | Não          | Cadastro de usuário  |
-| POST   | `/auth/login`    | Não          | Obter JWT            |
+| POST   | `/auth/register` | Não          | Cadastro do tutor (dono) |
+| POST   | `/auth/login`    | Não          | Login do tutor / JWT |
 | POST   | `/pets`          | JWT          | Criar pet            |
 | GET    | `/pets`          | JWT          | Listar pets          |
 | GET    | `/pets/:id`      | JWT          | Buscar pet por ID    |
@@ -90,7 +92,7 @@ No Swagger, use **Authorize** e informe `Bearer <seu_token>` (ou só o token, co
 | raca      | string | Raça                 |
 | idade     | number | Idade (≥ 0)          |
 | peso      | number | Peso (> 0)           |
-| nomeTutor | string | Nome do tutor        |
+| nomeTutor | string | Nome do tutor no cadastro do pet (pode coincidir com o `nomeTutor` da conta) |
 
 O campo `id` do pet é gerado automaticamente na criação.
 
@@ -113,7 +115,7 @@ src/
     auth.service.js
   models/
     pet.model.js
-    user.model.js
+    tutor.model.js       # Tutores (donos) em memória
   middlewares/
     auth.middleware.js       # Valida Bearer JWT
     validateAuth.middleware.js

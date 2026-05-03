@@ -2,7 +2,7 @@ const { expect } = require('chai');
 const request = require('supertest');
 const app = require('../src/app');
 const petModel = require('../src/models/pet.model');
-const userModel = require('../src/models/user.model');
+const tutorModel = require('../src/models/tutor.model');
 const { getAccessToken } = require('./helpers/testAuth');
 
 const validPayload = {
@@ -19,7 +19,7 @@ describe('API de Pets', () => {
 
   beforeEach(async () => {
     petModel.clear();
-    userModel.clear();
+    tutorModel.clear();
     token = await getAccessToken(app);
   });
 

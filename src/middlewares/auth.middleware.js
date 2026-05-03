@@ -17,6 +17,7 @@ function authenticate(req, res, next) {
     req.user = {
       id: payload.sub,
       email: payload.email,
+      nomeTutor: payload.nomeTutor,
     };
     next();
   } catch {

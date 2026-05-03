@@ -2,8 +2,11 @@ const authService = require('../services/auth.service');
 
 async function register(req, res, next) {
   try {
-    const usuario = await authService.register(req.body);
-    res.status(201).json({ mensagem: 'Usuário cadastrado com sucesso.', usuario });
+    const tutor = await authService.register(req.body);
+    res.status(201).json({
+      mensagem: 'Tutor cadastrado com sucesso. Faça login para cadastrar e gerenciar seus pets.',
+      tutor,
+    });
   } catch (err) {
     next(err);
   }

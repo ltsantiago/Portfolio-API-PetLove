@@ -4,23 +4,26 @@ info:
   description: |
     API REST para cadastro e gerenciamento de pets (CRUD).
     Rotas em `/pets` exigem autenticação via JWT (cabeçalho `Authorization: Bearer <token>`).
-    Obtenha o token em `POST /auth/login` após cadastro em `POST /auth/register`.
+    O cadastro em `POST /auth/register` é o do **tutor** (dono/responsável pelo animal). Obtenha o token em `POST /auth/login`.
     Mensagens de erro em português.
-  version: 1.1.0
+  version: 1.2.0
 servers:
   - url: http://localhost:3000
     description: Servidor local
 tags:
   - name: Auth
-    description: Cadastro e autenticação (JWT)
+    description: Cadastro do tutor (dono) e login JWT
   - name: Pets
     description: Operações sobre pets (protegidas)
 paths:
   /auth/register:
     post:
       tags: [Auth]
-      summary: Registrar usuário
-      operationId: registerUser
+      summary: Cadastrar tutor (dono do animal)
+      description: |
+        Registra o tutor que poderá cadastrar pets. Envie `nomeTutor` (nome completo do responsável).
+        O campo `nome` ainda é aceito como legado (mesmo significado de `nomeTutor`).
+      operationId: registerTutor
       requestBody:
         required: true
         content:
@@ -30,10 +33,10 @@ paths:
             example:
               email: maria@exemplo.com
               senha: senha123
-              nome: Maria Silva
+              nomeTutor: Maria Silva
       responses:
         '201':
-          description: Usuário criado
+          description: Tutor cadastrado
           content:
             application/json:
               schema:
@@ -45,7 +48,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorValidation'
         '409':
-          description: E-mail já cadastrado
+          description: E-mail de tutor já cadastrado
           content:
             application/json:
               schema:
@@ -53,8 +56,9 @@ paths:
   /auth/login:
     post:
       tags: [Auth]
-      summary: Login (obter JWT)
-      operationId: loginUser
+      summary: Login do tutor (obter JWT)
+      description: Autentica o tutor cadastrado e retorna o token para uso nas rotas `/pets`.
+      operationId: loginTutor
       requestBody:
         required: true
         content:
@@ -300,17 +304,26 @@ components:
           format: password
     RegisterInput:
       type: object
-      required: [email, senha, nome]
+      required: [email, senha]
+      description: |
+        É obrigatório informar `nomeTutor` **ou** `nome` (legado) com o nome completo do tutor/dono.
       properties:
         email:
           type: string
           format: email
+          description: E-mail do tutor (login)
         senha:
           type: string
           minLength: 6
+          description: Senha de acesso
+        nomeTutor:
+          type: string
+          minLength: 2
+          description: Nome completo do tutor (dono/responsável pelo pet). Preferido.
         nome:
           type: string
           minLength: 2
+          description: 'Legado: mesmo uso de nomeTutor; prefira nomeTutor em novos clientes.'
     LoginResponse:
       type: object
       properties:
@@ -323,30 +336,32 @@ components:
         expiresIn:
           type: string
           example: 8h
-        usuario:
+        tutor:
           type: object
+          description: Tutor autenticado (dono cadastrado)
           properties:
             id:
               type: string
               format: uuid
             email:
               type: string
-            nome:
+            nomeTutor:
               type: string
     RegisterResponse:
       type: object
       properties:
         mensagem:
           type: string
-          example: Usuário cadastrado com sucesso.
-        usuario:
+          example: 'Tutor cadastrado com sucesso. Faça login para cadastrar e gerenciar seus pets.'
+        tutor:
           type: object
+          description: Dados públicos do tutor (sem senha)
           properties:
             id:
               type: string
             email:
               type: string
-            nome:
+            nomeTutor:
               type: string
     PetInput:
       type: object
@@ -408,7 +423,7 @@ components:
       properties:
         mensagem:
           type: string
-          example: E-mail já cadastrado.
+          example: Este e-mail já está cadastrado como tutor.
     ErrorUnauthorized:
       type: object
       properties:

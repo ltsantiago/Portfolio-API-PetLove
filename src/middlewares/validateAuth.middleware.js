@@ -1,47 +1,49 @@
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function validateRegisterBody(req, res, next) {
-  const { email, senha, nome } = req.body || {};
+  const body = req.body || {};
+  const nomeTutor = body.nomeTutor ?? body.nome;
 
-  if (!email || !senha || !nome) {
+  if (!body.email || !body.senha || !nomeTutor) {
     return res.status(400).json({
       mensagem: 'Dados inválidos.',
-      detalhes: 'Os campos email, senha e nome são obrigatórios.',
+      detalhes:
+        'Informe email, senha e nomeTutor (nome completo do tutor / dono do animal). O campo legado "nome" também é aceito no lugar de nomeTutor.',
     });
   }
 
-  if (typeof email !== 'string' || typeof senha !== 'string' || typeof nome !== 'string') {
+  if (typeof body.email !== 'string' || typeof body.senha !== 'string' || typeof nomeTutor !== 'string') {
     return res.status(400).json({
       mensagem: 'Dados inválidos.',
-      detalhes: 'email, senha e nome devem ser textos.',
+      detalhes: 'email, senha e nomeTutor devem ser textos.',
     });
   }
 
-  if (!EMAIL_REGEX.test(email.trim())) {
+  if (!EMAIL_REGEX.test(body.email.trim())) {
     return res.status(400).json({
       mensagem: 'Dados inválidos.',
-      detalhes: 'Informe um e-mail válido.',
+      detalhes: 'Informe um e-mail válido para o tutor.',
     });
   }
 
-  if (senha.length < 6) {
+  if (body.senha.length < 6) {
     return res.status(400).json({
       mensagem: 'Dados inválidos.',
       detalhes: 'A senha deve ter pelo menos 6 caracteres.',
     });
   }
 
-  if (nome.trim().length < 2) {
+  if (nomeTutor.trim().length < 2) {
     return res.status(400).json({
       mensagem: 'Dados inválidos.',
-      detalhes: 'O nome deve ter pelo menos 2 caracteres.',
+      detalhes: 'O nome do tutor (nomeTutor) deve ter pelo menos 2 caracteres.',
     });
   }
 
   req.body = {
-    email: email.trim(),
-    senha,
-    nome: nome.trim(),
+    email: body.email.trim(),
+    senha: body.senha,
+    nomeTutor: nomeTutor.trim(),
   };
   next();
 }
@@ -52,7 +54,7 @@ function validateLoginBody(req, res, next) {
   if (!email || !senha) {
     return res.status(400).json({
       mensagem: 'Dados inválidos.',
-      detalhes: 'Os campos email e senha são obrigatórios.',
+      detalhes: 'Informe o e-mail e a senha do tutor.',
     });
   }
 

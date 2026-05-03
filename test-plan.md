@@ -6,7 +6,7 @@ Garantir que a API de gerenciamento de pets atenda aos requisitos funcionais e n
 
 ## Escopo
 
-- Endpoints `/auth/register` e `/auth/login` (cadastro e emissão de JWT).
+- Endpoints `/auth/register` e `/auth/login` (cadastro do **tutor/dono** e emissão de JWT).
 - Endpoints sob `/pets` protegidos por cabeçalho `Authorization: Bearer <token>`.
 - Middleware de validação de payload (pets e credenciais).
 - Tratamento de erros (400, 401, 404, 409, 500 quando aplicável).
@@ -28,7 +28,7 @@ Fora de escopo neste plano: refresh token, OAuth2 externo, persistência em banc
 | C8 | Deletar pet existente e receber `200` com mensagem de sucesso; consulta posterior retorna `404` | Alta |
 | C9 | Deletar pet inexistente e receber `404` | Média |
 | C10 | Rotas inexistentes retornam `404` genérico | Baixa |
-| C11 | Registrar usuário válido (`201`) e login retornando JWT (`200`) | Alta |
+| C11 | Cadastrar tutor (`nomeTutor` ou `nome` legado), login com JWT e corpo `tutor` (`200`) | Alta |
 | C12 | Login com senha incorreta retorna `401` | Alta |
 | C13 | Registro com e-mail duplicado retorna `409` | Média |
 | C14 | Acesso a `/pets` sem token ou com token inválido retorna `401` | Alta |
@@ -36,7 +36,7 @@ Fora de escopo neste plano: refresh token, OAuth2 externo, persistência em banc
 ## Estratégia de testes
 
 1. **Testes automatizados (regressão rápida)**  
-   Utilizar Mocha, Chai e Supertest contra a aplicação Express montada em memória (`src/app`), sem subir porta de rede nos testes. Limpar repositórios em memória (pets e usuários) entre casos; obter JWT via `register` + `login` ou helper compartilhado antes dos testes de pets.
+   Utilizar Mocha, Chai e Supertest contra a aplicação Express montada em memória (`src/app`), sem subir porta de rede nos testes. Limpar repositórios em memória (pets e tutores) entre casos; obter JWT via `register` + `login` ou helper compartilhado antes dos testes de pets.
 
 2. **Testes manuais / exploratórios**  
    Validar a experiência no Swagger UI (`/docs`), exemplos de payload e consistência visual da documentação.

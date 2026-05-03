@@ -1,31 +1,41 @@
 const { expect } = require('chai');
 const request = require('supertest');
 const app = require('../src/app');
-const userModel = require('../src/models/user.model');
+const tutorModel = require('../src/models/tutor.model');
 
-describe('API de Autenticação', () => {
+describe('Cadastro e login do tutor', () => {
   beforeEach(() => {
-    userModel.clear();
+    tutorModel.clear();
   });
 
-  it('deve registrar usuário e retornar 201', async () => {
+  it('deve cadastrar tutor (dono) e retornar 201', async () => {
     const res = await request(app).post('/auth/register').send({
       email: 'novo@petlove.local',
       senha: 'senha123',
-      nome: 'Novo Usuário',
+      nomeTutor: 'João Santos',
     });
     expect(res.status).to.equal(201);
-    expect(res.body.mensagem).to.equal('Usuário cadastrado com sucesso.');
-    expect(res.body.usuario).to.have.property('id');
-    expect(res.body.usuario.email).to.equal('novo@petlove.local');
-    expect(res.body.usuario.nome).to.equal('Novo Usuário');
+    expect(res.body.mensagem).to.include('Tutor cadastrado com sucesso');
+    expect(res.body.tutor).to.have.property('id');
+    expect(res.body.tutor.email).to.equal('novo@petlove.local');
+    expect(res.body.tutor.nomeTutor).to.equal('João Santos');
   });
 
-  it('deve fazer login e retornar JWT', async () => {
+  it('aceita campo legado "nome" no cadastro como nome do tutor', async () => {
+    const res = await request(app).post('/auth/register').send({
+      email: 'legado@petlove.local',
+      senha: 'senha123',
+      nome: 'Ana Legado',
+    });
+    expect(res.status).to.equal(201);
+    expect(res.body.tutor.nomeTutor).to.equal('Ana Legado');
+  });
+
+  it('deve fazer login e retornar JWT com dados do tutor', async () => {
     await request(app).post('/auth/register').send({
       email: 'login@petlove.local',
       senha: 'senha123',
-      nome: 'Login User',
+      nomeTutor: 'Carla Menezes',
     });
     const res = await request(app).post('/auth/login').send({
       email: 'login@petlove.local',
@@ -35,14 +45,15 @@ describe('API de Autenticação', () => {
     expect(res.body).to.have.property('accessToken');
     expect(res.body.tipo).to.equal('Bearer');
     expect(res.body).to.have.property('expiresIn');
-    expect(res.body.usuario.email).to.equal('login@petlove.local');
+    expect(res.body.tutor.email).to.equal('login@petlove.local');
+    expect(res.body.tutor.nomeTutor).to.equal('Carla Menezes');
   });
 
   it('deve retornar 401 para credenciais incorretas', async () => {
     await request(app).post('/auth/register').send({
       email: 'x@petlove.local',
       senha: 'senha123',
-      nome: 'X',
+      nomeTutor: 'Xuxa',
     });
     const res = await request(app).post('/auth/login').send({
       email: 'x@petlove.local',
@@ -52,11 +63,11 @@ describe('API de Autenticação', () => {
     expect(res.body.mensagem).to.equal('E-mail ou senha incorretos.');
   });
 
-  it('deve retornar 409 para e-mail duplicado', async () => {
-    const body = { email: 'dup@petlove.local', senha: 'senha123', nome: 'Usuário' };
+  it('deve retornar 409 quando o e-mail do tutor já existe', async () => {
+    const body = { email: 'dup@petlove.local', senha: 'senha123', nomeTutor: 'Duplicado' };
     await request(app).post('/auth/register').send(body);
     const res = await request(app).post('/auth/register').send(body);
     expect(res.status).to.equal(409);
-    expect(res.body.mensagem).to.equal('E-mail já cadastrado.');
+    expect(res.body.mensagem).to.equal('Este e-mail já está cadastrado como tutor.');
   });
 });
