@@ -1,14 +1,16 @@
 # Petlove API
 
-API REST para cadastro e gerenciamento de pets, com arquitetura em camadas (rotas, controllers, services e models), validação por middleware, documentação OpenAPI (Swagger) e testes automatizados.
+API REST para cadastro e gerenciamento de pets, com arquitetura em camadas, **autenticação JWT** nas rotas de pets, validação por middleware, documentação OpenAPI (Swagger) e testes automatizados.
 
 ## Tecnologias
 
 - [Node.js](https://nodejs.org/) (18+)
 - [Express](https://expressjs.com/)
-- [Swagger UI Express](https://github.com/scottie1984/swagger-ui-express) + especificação OpenAPI em YAML (`resources/openapi.yaml`)
-- [js-yaml](https://github.com/nodeca/js-yaml) para carregar a documentação
-- [uuid](https://github.com/uuidjs/uuid) para geração de IDs
+- [jsonwebtoken](https://github.com/auth0/node-jsonwebtoken) — emissão e verificação de JWT
+- [bcryptjs](https://github.com/dcodeIO/bcrypt.js) — hash de senha
+- [Swagger UI Express](https://github.com/scottie1984/swagger-ui-express) + OpenAPI em YAML (`resources/openapi.yaml`)
+- [js-yaml](https://github.com/nodeca/js-yaml)
+- [uuid](https://github.com/uuidjs/uuid)
 - Testes: [Mocha](https://mochajs.org/), [Chai](https://www.chaijs.com/), [Supertest](https://github.com/ladjs/supertest)
 
 ## Instalação
@@ -16,6 +18,14 @@ API REST para cadastro e gerenciamento de pets, com arquitetura em camadas (rota
 ```bash
 npm install
 ```
+
+Copie variáveis de ambiente (opcional):
+
+```bash
+cp .env.example .env
+```
+
+Em produção, defina **`JWT_SECRET`** com valor forte e aleatório.
 
 ## Executar a API
 
@@ -29,6 +39,21 @@ Por padrão o servidor sobe na porta **3000**. Para outra porta:
 PORT=4000 npm start
 ```
 
+## Autenticação (JWT)
+
+1. **Registrar** (público): `POST /auth/register` com JSON `{ "email", "senha", "nome" }` (senha mínimo 6 caracteres).
+2. **Login** (público): `POST /auth/login` com `{ "email", "senha" }`.
+3. Resposta do login inclui `accessToken`, `tipo` (`Bearer`), `expiresIn` e dados do `usuario`.
+4. Nas rotas **`/pets`**, envie o cabeçalho:
+
+```http
+Authorization: Bearer <accessToken>
+```
+
+Sem token, token malformado ou assinatura inválida: **401** com mensagem em português. Credenciais incorretas no login: **401** (`E-mail ou senha incorretos.`).
+
+Variáveis opcionais: `JWT_SECRET`, `JWT_EXPIRES_IN` (ex.: `8h`, `15m`). Veja `.env.example`.
+
 ## Executar os testes
 
 ```bash
@@ -37,51 +62,70 @@ npm test
 
 ## Documentação Swagger
 
-Com a API em execução, acesse:
+Com a API em execução:
 
-- Interface Swagger: [http://localhost:3000/docs](http://localhost:3000/docs)
-- JSON OpenAPI resolvido (útil para importar em clientes): [http://localhost:3000/docs.json](http://localhost:3000/docs.json)
+- Interface: [http://localhost:3000/docs](http://localhost:3000/docs)
+- JSON OpenAPI: [http://localhost:3000/docs.json](http://localhost:3000/docs.json)
 
-A especificação fonte fica em `resources/openapi.yaml`.
+No Swagger, use **Authorize** e informe `Bearer <seu_token>` (ou só o token, conforme a versão da UI) após fazer login.
 
 ## Endpoints
 
-| Método | Rota        | Descrição              |
-|--------|-------------|------------------------|
-| POST   | `/pets`     | Criar pet              |
-| GET    | `/pets`     | Listar todos os pets   |
-| GET    | `/pets/:id` | Buscar pet por ID      |
-| PUT    | `/pets/:id` | Atualizar pet          |
-| DELETE | `/pets/:id` | Remover pet            |
+| Método | Rota             | Autenticação | Descrição            |
+|--------|------------------|--------------|----------------------|
+| POST   | `/auth/register` | Não          | Cadastro de usuário  |
+| POST   | `/auth/login`    | Não          | Obter JWT            |
+| POST   | `/pets`          | JWT          | Criar pet            |
+| GET    | `/pets`          | JWT          | Listar pets          |
+| GET    | `/pets/:id`      | JWT          | Buscar pet por ID    |
+| PUT    | `/pets/:id`      | JWT          | Atualizar pet        |
+| DELETE | `/pets/:id`      | JWT          | Remover pet          |
 
-### Corpo JSON (criar / atualizar)
+### Corpo JSON (criar / atualizar pet)
 
-| Campo      | Tipo   | Descrição                          |
-|------------|--------|------------------------------------|
-| nome       | string | Nome do pet                        |
-| tipo       | string | Ex.: cachorro, gato                |
-| raca       | string | Raça                               |
-| idade      | number | Idade (≥ 0)                        |
-| peso       | number | Peso (> 0)                         |
-| nomeTutor  | string | Nome do tutor                      |
+| Campo     | Tipo   | Descrição            |
+|-----------|--------|----------------------|
+| nome      | string | Nome do pet          |
+| tipo      | string | Ex.: cachorro, gato  |
+| raca      | string | Raça                 |
+| idade     | number | Idade (≥ 0)          |
+| peso      | number | Peso (> 0)           |
+| nomeTutor | string | Nome do tutor        |
 
-O campo `id` é gerado automaticamente na criação.
+O campo `id` do pet é gerado automaticamente na criação.
 
 ## Estrutura do projeto
 
 ```
 src/
-  app.js                 # Express, Swagger, rotas e middleware de erro
-  server.js              # Entrada HTTP
-  routes/                # Definição das rotas
-  controllers/           # Orquestração HTTP → services
-  services/              # Regras de negócio e erros de domínio
-  models/                # Persistência em memória (Map)
-  middlewares/           # Validação e tratamento de erros
+  app.js
+  server.js
+  config/
+    auth.config.js       # JWT_SECRET, JWT_EXPIRES_IN
+  routes/
+    pet.routes.js
+    auth.routes.js
+  controllers/
+    pet.controller.js
+    auth.controller.js
+  services/
+    pet.service.js
+    auth.service.js
+  models/
+    pet.model.js
+    user.model.js
+  middlewares/
+    auth.middleware.js       # Valida Bearer JWT
+    validateAuth.middleware.js
+    validatePet.middleware.js
+    error.middleware.js
 resources/
-  openapi.yaml           # Contrato OpenAPI / Swagger
+  openapi.yaml
 tests/
-  pets.test.js           # Testes de integração da API
+  auth.test.js
+  pets.test.js
+  helpers/
+    testAuth.js
 ```
 
 ## Desenvolvimento
@@ -90,4 +134,4 @@ tests/
 npm run dev
 ```
 
-Usa `node --watch` para reiniciar o servidor ao alterar arquivos (Node 18+).
+Usa `node --watch` (Node 18+).

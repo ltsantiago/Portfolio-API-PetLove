@@ -2,16 +2,17 @@
 
 ## Objetivo
 
-Garantir que a API de gerenciamento de pets atenda aos requisitos funcionais e não funcionais definidos para o produto: CRUD completo, validações, mensagens de erro em português, status HTTP corretos e documentação alinhada ao comportamento real do sistema.
+Garantir que a API de gerenciamento de pets atenda aos requisitos funcionais e não funcionais definidos para o produto: CRUD completo, **autenticação JWT** nas rotas de pets, validações, mensagens de erro em português, status HTTP corretos e documentação alinhada ao comportamento real do sistema.
 
 ## Escopo
 
-- Endpoints sob o prefixo `/pets` (criar, listar, buscar por ID, atualizar, deletar).
-- Middleware de validação de payload (campos obrigatórios, tipos e regras de idade e peso).
-- Tratamento de erros (400, 404, 500 quando aplicável).
+- Endpoints `/auth/register` e `/auth/login` (cadastro e emissão de JWT).
+- Endpoints sob `/pets` protegidos por cabeçalho `Authorization: Bearer <token>`.
+- Middleware de validação de payload (pets e credenciais).
+- Tratamento de erros (400, 401, 404, 409, 500 quando aplicável).
 - Documentação em `/docs` (contrato OpenAPI em `resources/openapi.yaml`).
 
-Fora de escopo neste plano: autenticação, persistência em banco relacional, rate limiting e ambientes de homologação/produção.
+Fora de escopo neste plano: refresh token, OAuth2 externo, persistência em banco relacional, rate limiting e ambientes de homologação/produção.
 
 ## Cenários críticos
 
@@ -27,11 +28,15 @@ Fora de escopo neste plano: autenticação, persistência em banco relacional, r
 | C8 | Deletar pet existente e receber `200` com mensagem de sucesso; consulta posterior retorna `404` | Alta |
 | C9 | Deletar pet inexistente e receber `404` | Média |
 | C10 | Rotas inexistentes retornam `404` genérico | Baixa |
+| C11 | Registrar usuário válido (`201`) e login retornando JWT (`200`) | Alta |
+| C12 | Login com senha incorreta retorna `401` | Alta |
+| C13 | Registro com e-mail duplicado retorna `409` | Média |
+| C14 | Acesso a `/pets` sem token ou com token inválido retorna `401` | Alta |
 
 ## Estratégia de testes
 
 1. **Testes automatizados (regressão rápida)**  
-   Utilizar Mocha, Chai e Supertest contra a aplicação Express montada em memória (`src/app`), sem subir porta de rede nos testes. Limpar o repositório em memória entre casos para isolar cenários.
+   Utilizar Mocha, Chai e Supertest contra a aplicação Express montada em memória (`src/app`), sem subir porta de rede nos testes. Limpar repositórios em memória (pets e usuários) entre casos; obter JWT via `register` + `login` ou helper compartilhado antes dos testes de pets.
 
 2. **Testes manuais / exploratórios**  
    Validar a experiência no Swagger UI (`/docs`), exemplos de payload e consistência visual da documentação.

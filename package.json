@@ -1,6 +1,6 @@
 {
   "name": "petlove-api",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "API REST para cadastro e gerenciamento de pets",
   "main": "src/server.js",
   "scripts": {
@@ -19,8 +19,10 @@
   ],
   "license": "MIT",
   "dependencies": {
+    "bcryptjs": "^2.4.3",
     "express": "^4.21.2",
     "js-yaml": "^4.1.0",
+    "jsonwebtoken": "^9.0.2",
     "swagger-ui-express": "^5.0.1",
     "uuid": "^11.0.3"
   },
