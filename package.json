@@ -1,0 +1,32 @@
+{
+  "name": "petlove-api",
+  "version": "1.0.0",
+  "description": "API REST para cadastro e gerenciamento de pets",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "mocha \"tests/**/*.test.js\" --timeout 10000 --exit"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "pets",
+    "api",
+    "rest",
+    "express"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.21.2",
+    "js-yaml": "^4.1.0",
+    "swagger-ui-express": "^5.0.1",
+    "uuid": "^11.0.3"
+  },
+  "devDependencies": {
+    "chai": "^4.5.0",
+    "mocha": "^11.0.1",
+    "supertest": "^7.0.0"
+  }
+}

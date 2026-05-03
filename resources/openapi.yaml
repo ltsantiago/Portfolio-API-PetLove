@@ -1,0 +1,228 @@
+openapi: 3.0.3
+info:
+  title: Petlove API
+  description: |
+    API REST para cadastro e gerenciamento de pets (CRUD).
+    Mensagens de erro são retornadas em português.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000
+    description: Servidor local
+tags:
+  - name: Pets
+    description: Operações sobre pets
+paths:
+  /pets:
+    post:
+      tags: [Pets]
+      summary: Criar pet
+      description: Cadastra um novo pet. Todos os campos são obrigatórios.
+      operationId: createPet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PetInput'
+            examples:
+              cachorro:
+                summary: Exemplo cachorro
+                value:
+                  nome: Rex
+                  tipo: cachorro
+                  raca: Labrador
+                  idade: 3
+                  peso: 28.5
+                  nomeTutor: Maria Silva
+              gato:
+                summary: Exemplo gato
+                value:
+                  nome: Mimi
+                  tipo: gato
+                  raca: SRD
+                  idade: 2
+                  peso: 4.2
+                  nomeTutor: João Santos
+      responses:
+        '201':
+          description: Pet criado com sucesso
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+              example:
+                id: 550e8400-e29b-41d4-a716-446655440000
+                nome: Rex
+                tipo: cachorro
+                raca: Labrador
+                idade: 3
+                peso: 28.5
+                nomeTutor: Maria Silva
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidation'
+    get:
+      tags: [Pets]
+      summary: Listar pets
+      description: Retorna todos os pets cadastrados.
+      operationId: listPets
+      responses:
+        '200':
+          description: Lista de pets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pet'
+              example: []
+  /pets/{id}:
+    get:
+      tags: [Pets]
+      summary: Buscar pet por ID
+      operationId: getPetById
+      parameters:
+        - $ref: '#/components/parameters/PetId'
+      responses:
+        '200':
+          description: Pet encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+        '404':
+          description: Pet não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorNotFound'
+    put:
+      tags: [Pets]
+      summary: Atualizar pet
+      description: Atualiza todos os campos do pet. O pet deve existir.
+      operationId: updatePet
+      parameters:
+        - $ref: '#/components/parameters/PetId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PetInput'
+            example:
+              nome: Rex
+              tipo: cachorro
+              raca: Golden Retriever
+              idade: 4
+              peso: 30
+              nomeTutor: Maria Silva
+      responses:
+        '200':
+          description: Pet atualizado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+        '400':
+          description: Dados inválidos
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorValidation'
+        '404':
+          description: Pet não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorNotFound'
+    delete:
+      tags: [Pets]
+      summary: Deletar pet
+      operationId: deletePet
+      parameters:
+        - $ref: '#/components/parameters/PetId'
+      responses:
+        '200':
+          description: Remoção bem-sucedida
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteSuccess'
+              example:
+                mensagem: Pet removido com sucesso.
+        '404':
+          description: Pet não encontrado
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorNotFound'
+components:
+  parameters:
+    PetId:
+      name: id
+      in: path
+      required: true
+      description: Identificador único do pet (UUID)
+      schema:
+        type: string
+        format: uuid
+        example: 550e8400-e29b-41d4-a716-446655440000
+  schemas:
+    PetInput:
+      type: object
+      required: [nome, tipo, raca, idade, peso, nomeTutor]
+      properties:
+        nome:
+          type: string
+          example: Rex
+        tipo:
+          type: string
+          example: cachorro
+        raca:
+          type: string
+          example: Labrador
+        idade:
+          type: number
+          minimum: 0
+          example: 3
+        peso:
+          type: number
+          exclusiveMinimum: 0
+          example: 28.5
+        nomeTutor:
+          type: string
+          example: Maria Silva
+    Pet:
+      allOf:
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string
+              format: uuid
+              example: 550e8400-e29b-41d4-a716-446655440000
+        - $ref: '#/components/schemas/PetInput'
+    DeleteSuccess:
+      type: object
+      properties:
+        mensagem:
+          type: string
+          example: Pet removido com sucesso.
+    ErrorNotFound:
+      type: object
+      properties:
+        mensagem:
+          type: string
+          example: Pet não encontrado.
+    ErrorValidation:
+      type: object
+      properties:
+        mensagem:
+          type: string
+          example: Dados inválidos.
+        detalhes:
+          type: string
+          example: 'Campos obrigatórios ausentes ou vazios: nome, tipo.'
